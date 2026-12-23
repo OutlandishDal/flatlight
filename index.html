@@ -1,6 +1,10 @@
 <!DOCTYPE html>
 <html lang="en">
 	<head>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
 		<meta charset="utf-8">
 		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
 		<title>Untitled Snowboard Game</title>
@@ -111,7 +115,7 @@ body {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":15061876,"index.wasm":38034280},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":15065100,"index.wasm":38034280},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
@@ -215,6 +219,32 @@ const engine = new Engine(GODOT_CONFIG);
 	}
 }());
 		</script>
-	</body>
+	<div id="fs-wrap" style="position:fixed;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:2147483647;display:flex;flex-direction:column;align-items:center;gap:6px;font:600 14px system-ui,-apple-system,sans-serif;pointer-events:none">
+<button id="fs-btn" type="button" style="pointer-events:auto;padding:8px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.5);background:rgba(10,14,22,.7);color:#fff;font:inherit;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)">&#x26F6; Full screen</button>
+<div id="fs-tip" style="display:none;pointer-events:auto;max-width:300px;text-align:center;padding:8px 12px;border-radius:10px;background:rgba(10,14,22,.85);color:#fff;font-weight:500">On iPhone: tap Share, then <b>Add to Home Screen</b>, and open the game from there for full screen.</div>
+</div>
+<script>
+(function () {
+  var wrap = document.getElementById('fs-wrap'), btn = document.getElementById('fs-btn'), tip = document.getElementById('fs-tip');
+  var el = document.documentElement;
+  var req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+  var standalone = window.navigator.standalone || (window.matchMedia && matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches);
+  function isFull() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+  function update() { wrap.style.display = (isFull() || standalone) ? 'none' : 'flex'; }
+  btn.addEventListener('click', function (e) {
+    e.preventDefault(); e.stopPropagation();
+    if (!req) { tip.style.display = tip.style.display === 'none' ? 'block' : 'none'; return; }
+    try {
+      var p = req.call(el, {navigationUI: 'hide'});
+      var lock = function () { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(function () {}); };
+      if (p && p.then) p.then(lock).catch(function () { tip.style.display = 'block'; }); else lock();
+    } catch (err) { tip.style.display = 'block'; }
+  });
+  document.addEventListener('fullscreenchange', update);
+  document.addEventListener('webkitfullscreenchange', update);
+  update();
+})();
+</script>
+</body>
 </html>
 
