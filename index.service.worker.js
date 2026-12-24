@@ -4,7 +4,7 @@
 // Incrementing CACHE_VERSION will kick off the install event and force
 // previously cached resources to be updated from the network.
 /** @type {string} */
-const CACHE_VERSION = '1798070237|3790973';
+const CACHE_VERSION = '1798072619|3758661';
 /** @type {string} */
 const CACHE_PREFIX = 'Untitled Snowboa-sw-cache-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
