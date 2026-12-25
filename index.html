@@ -78,6 +78,24 @@ window.addEventListener('pageshow', () => { if (!document.hidden) audioOn(true);
     });
     c.on("error", function () { });
   }
+  // user 2026-12-25 "it says it's calling but it doesn't show on his screen": a
+  // phone that slept / switched tabs loses its link to the call server, and a
+  // re-register can bounce with "id taken" while the server still remembers the
+  // old link, so the game silently stopped being reachable. Now it keeps
+  // re-registering until it's back online, and checks again whenever the game
+  // comes back on screen.
+  var retryT = null;
+  function retry(ms) {
+    if (retryT) return;
+    retryT = setTimeout(function () { retryT = null; if (me) flNet.init(me, myName); }, ms);
+  }
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState !== "visible" || !me) return;
+    if (!peer || peer.destroyed || peer.disconnected || !peer.open) flNet.init(me, myName);
+  });
+  setInterval(function () {
+    if (me && (!peer || peer.destroyed || (peer.disconnected && !retryT))) retry(100);
+  }, 10000);
   window.flNet = {
     available: function () { return typeof window.Peer === "function"; },
     init: function (number, name) {
@@ -92,10 +110,10 @@ window.addEventListener('pageshow', () => { if (!document.hidden) audioOn(true);
           var n = m ? m[1] : "";
           if (n && outgoing[n]) { delete outgoing[n]; push({ type: "offline", number: n }); }
           else if (n) push({ type: "presence", number: n, on: false });
-        } else if (t === "unavailable-id") push({ type: "error", msg: "That number is already online in another game" });
-        else if (t === "network" || t === "server-error" || t === "socket-error") push({ type: "error", msg: "Can't reach the call server (check internet)" });
+        } else if (t === "unavailable-id") { push({ type: "error", msg: "Reconnecting your number..." }); retry(5000); }
+        else if (t === "network" || t === "server-error" || t === "socket-error") { push({ type: "error", msg: "Can't reach the call server (check internet)" }); retry(5000); }
       });
-      peer.on("disconnected", function () { try { peer.reconnect(); } catch (e) { } });
+      peer.on("disconnected", function () { try { peer.reconnect(); } catch (e) { retry(3000); } });
       peer.on("connection", function (c) {
         var n = num(c.peer);
         var meta = c.metadata || {};
@@ -115,6 +133,10 @@ window.addEventListener('pageshow', () => { if (!document.hidden) audioOn(true);
       outgoing[n] = c;
       watch(c, n);
       c.on("open", function () { push({ type: "ringing", number: n }); });
+      // never stuck on "calling": no link to their game within 15 s = they're not reachable
+      setTimeout(function () {
+        if (outgoing[n] === c && !c.open) { delete outgoing[n]; try { c.close(); } catch (e) { } push({ type: "offline", number: n }); }
+      }, 15000);
       // real notification on the friend's real phone (ntfy app)
       try {
         fetch(NTFY + PREFIX + n, {
@@ -279,7 +301,7 @@ body {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":28567632,"index.wasm":38034280},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":28567856,"index.wasm":38034280},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
