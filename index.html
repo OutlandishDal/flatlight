@@ -1,6 +1,21 @@
 <!DOCTYPE html>
 <html lang="en">
 	<head>
+<script>{
+// user 2026-12-25: no sound when the game isn't on screen (phone locked, other tab)
+const ACs = [];
+for (const name of ['AudioContext', 'webkitAudioContext']) {
+  const AC = window[name];
+  if (!AC) continue;
+  window[name] = new Proxy(AC, {construct(t, a) { const c = new t(...a); ACs.push(c); if (document.hidden) c.suspend().catch(() => {}); return c; }});
+}
+function audioOn(on) { for (const c of ACs) { try { (on ? c.resume() : c.suspend()).catch(() => {}); } catch (e) {} } }
+document.addEventListener('visibilitychange', () => audioOn(!document.hidden));
+window.addEventListener('pagehide', () => audioOn(false));
+window.addEventListener('blur', () => { if (document.hidden) audioOn(false); });
+window.addEventListener('focus', () => { if (!document.hidden) audioOn(true); });
+window.addEventListener('pageshow', () => { if (!document.hidden) audioOn(true); });
+}</script>
 <script>
 (function () {
   if (!('serviceWorker' in navigator)) return;
@@ -264,7 +279,7 @@ body {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":28541812,"index.wasm":38034280},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":28701908,"index.wasm":38034280},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
