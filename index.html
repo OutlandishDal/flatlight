@@ -1,6 +1,24 @@
 <!DOCTYPE html>
 <html lang="en">
 	<head>
+<script>
+(function () {
+  if (typeof DecompressionStream === 'undefined' || typeof ReadableStream === 'undefined' || !('pipeThrough' in ReadableStream.prototype)) return;
+  var of = window.fetch.bind(window);
+  window.fetch = function (u, init) {
+    var s = (typeof u === 'string') ? u : ((u && u.url) || '');
+    var m = s.match(/(^|\/)index\.(pck|wasm)(\?.*)?$/);
+    if (!m) return of(u, init);
+    var gz = s.replace(/index\.(pck|wasm)/, 'index.$1.gz');
+    return of(gz, init).then(function (r) {
+      if (!r.ok || !r.body) return of(u, init);
+      var ty = m[2] === 'wasm' ? 'application/wasm' : 'application/octet-stream';
+      return new Response(r.body.pipeThrough(new DecompressionStream('gzip')), { status: 200, headers: { 'Content-Type': ty } });
+    }).catch(function () { return of(u, init); });
+  };
+})();
+</script>
+
 <script>{
 // user 2026-12-25: no sound when the game isn't on screen (phone locked, other tab)
 const ACs = [];
@@ -318,7 +336,7 @@ body {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":46585504,"index.wasm":38034280},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":46466660,"index.wasm":38034280},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
