@@ -83,6 +83,7 @@ window.addEventListener('pageshow', () => { if (!document.hidden) audioOn(true);
   var conns = {};        // number -> DataConnection (in a call)
   var ringing = {};      // number -> DataConnection (incoming, not answered yet)
   var outgoing = {};     // number -> DataConnection (we called, waiting)
+  var qPeer = null, qTimer = null, queueOn = false;   // S.N.O.W. random-match queue
   function push(e) { inbox.push(e); if (inbox.length > 400) inbox.splice(0, inbox.length - 400); }
   function num(id) { return String(id || "").replace(PREFIX, ""); }
   function watch(c, n) {
@@ -92,6 +93,7 @@ window.addEventListener('pageshow', () => { if (!document.hidden) audioOn(true);
       else if (d.t === "decline") { delete outgoing[n]; push({ type: "declined", number: n }); c.close(); }
       else if (d.t === "bye") { delete conns[n]; push({ type: "ended", number: n }); c.close(); }
       else if (d.t === "party") { push({ type: "party", number: n, members: d.m || [] }); }
+      else if (d.t === "snow") { d.type = "snow"; d.number = n; push(d); }
       else if (d.t === "s" || d.t === "hello") { d.type = d.t === "s" ? "state" : "hello"; d.number = n; push(d); }
     });
     c.on("close", function () {
@@ -220,6 +222,38 @@ window.addEventListener('pageshow', () => { if (!document.hidden) audioOn(true);
       });
       setTimeout(function () { if (!done) { push({ type: "presence", number: n, on: false }); try { c.close(); } catch (e) { } } }, 6000);
     },
+    // S.N.O.W. random match (user 2026-12-28): one shared waiting spot. The
+    // first player registers it and waits; the next one finds it taken and
+    // knocks with their own number; the waiter then dials them (kind "snowq").
+    snowQueue: function (on) {
+      queueOn = !!on;
+      if (qPeer) { try { qPeer.destroy(); } catch (e) { } qPeer = null; }
+      if (qTimer) { clearTimeout(qTimer); qTimer = null; }
+      if (!queueOn || !me) return;
+      var spot = PREFIX + "snowq-1";
+      var again = function (ms) { qTimer = setTimeout(function () { qTimer = null; if (queueOn) flNet.snowQueue(true); }, ms); };
+      try { qPeer = new window.Peer(spot, { debug: 0 }); } catch (e) { again(5000); return; }
+      var qp = qPeer;
+      qp.on("open", function () { push({ type: "snowq", st: "waiting" }); });
+      qp.on("connection", function (c) {
+        var m = c.metadata || {};
+        if (!m.num || String(m.num) === me || !queueOn) return;
+        queueOn = false;
+        push({ type: "snowq", st: "match", number: String(m.num), name: m.name || "", host: true });
+        setTimeout(function () { try { qp.destroy(); } catch (e) { } if (qPeer === qp) qPeer = null; }, 1500);
+      });
+      qp.on("error", function (err) {
+        if (qPeer !== qp) return;
+        try { qp.destroy(); } catch (e) { }
+        qPeer = null;
+        if (err && err.type === "unavailable-id" && peer && peer.open) {
+          // someone is waiting: knock, then wait for their call
+          try { peer.connect(spot, { metadata: { num: me, name: myName } }); } catch (e) { }
+          push({ type: "snowq", st: "knocked" });
+          again(12000);
+        } else again(5000);
+      });
+    },
     poll: function () { var o = JSON.stringify(inbox); inbox = []; return o; }
   };
 })();
@@ -336,7 +370,7 @@ body {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":31526488,"index.wasm":38034280},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":31548572,"index.wasm":38034280},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
